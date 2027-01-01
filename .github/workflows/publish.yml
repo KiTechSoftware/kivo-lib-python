@@ -1,0 +1,75 @@
+name: Publish python
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d916606bdc6ff3a15
+        with:
+          python-version: '3.12'
+      - name: Validate workspace qualification pin
+        env:
+          WORKSPACE_SHA: ${{ vars.KIVO_QUALIFICATION_SHA }}
+        shell: bash
+        run: |
+          if [[ ! "$WORKSPACE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Set KIVO_QUALIFICATION_SHA to a reviewed workspace commit." >&2
+            exit 1
+          fi
+      - name: Check out qualification workspace
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: daijingroup/kivo
+          ref: ${{ vars.KIVO_QUALIFICATION_SHA }}
+          path: .kivo-workspace
+          persist-credentials: false
+          token: ${{ secrets.KIVO_WORKSPACE_READ_TOKEN || github.token }}
+      - name: Run shared conformance qualification
+        shell: bash
+        run: |
+          venv="$RUNNER_TEMP/kivo-release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python -m venv "$venv"
+          "$venv/bin/python" -m pip install -r .kivo-workspace/conformance/specification/requirements.txt
+          "$venv/bin/python" -m pip install .
+          "$venv/bin/python" .kivo-workspace/scripts/qualify-library.py python --library-root "$GITHUB_WORKSPACE" 
+          echo "$venv/bin" >> "$GITHUB_PATH"
+      - name: Validate release tag
+        run: python .github/scripts/check-release.py python
+      - name: Install build tools
+        run: python -m pip install build twine
+      - name: Test and build
+        run: |
+          python -m pip install -e .
+          python -m unittest discover -s tests
+          python -m build
+          python -m twine check dist/*
+      - name: Publish to PyPI
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          test -n "$TWINE_PASSWORD"
+          python -m twine upload --non-interactive dist/*
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            args=(--verify-tag --generate-notes)
+            if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
+            gh release create "$GITHUB_REF_NAME" "${args[@]}"
+          fi

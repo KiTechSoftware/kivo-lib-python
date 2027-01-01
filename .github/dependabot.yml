@@ -1,0 +1,22 @@
+version: 2
+
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "⬆️ depup"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "python"
+    groups:
+      pip-dependencies:
+        patterns:
+          - "*"
