@@ -1,8 +1,29 @@
+# Python builds and environments
 __pycache__/
 *.py[cod]
 *.egg-info/
-build/
-dist/
-.venv/
+/build/
+/dist/
+/.venv/
+/venv/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+*.whl
+/.pypirc
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Temporary checkout used by release qualification
+/.kivo-workspace/
