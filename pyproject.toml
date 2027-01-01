@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0 AND Unicode-3.0"
 license-files = ["LICENSE", "src/kivo/LICENSE-Unicode.txt"]
 requires-python = ">=3.11"
-dependencies = ["jsonschema>=4.23,<5", "regex>=2024.11.6,<2027"]
+dependencies = ["jsonschema>=4.26.0,<5", "regex>=2026.12.31,<2027"]
 
 [project.urls]
 Repository = "https://github.com/KiTechSoftware/kivo-lib-python"
